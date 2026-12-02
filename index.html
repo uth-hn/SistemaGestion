@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SGD · Sistema gestor de datos · UTH</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --verde:#1B5E20; --verde2:#006A2F; --lima:#45A200; --amarillo:#DFD408; --dorado:#F9A825;
+  --verde-claro:#E8F5E9; --gris-claro:#F6F6F6; --gris-borde:#D9D9D9; --texto:#212121; --texto2:#555;
+  --rojo:#A32D2D; --rojo-claro:#FCEBEB; --ambar:#7A5B00; --ambar-claro:#FFF6D6;
+  --radio:8px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:'Montserrat',system-ui,sans-serif;color:var(--texto);background:#fff;font-size:14px}
+button{font-family:inherit;cursor:pointer}
+input,select{font-family:inherit;font-size:14px}
+.oculto{display:none!important}
+
+/* ---------- LOGIN (opción 1: pantalla dividida) ---------- */
+#login{display:flex;min-height:100vh}
+.login-marca{width:46%;background:var(--verde);color:#fff;padding:48px 44px;display:flex;flex-direction:column;justify-content:space-between;border-right:6px solid var(--amarillo)}
+.logo-uth{display:inline-block;background:#fff;color:var(--verde);font-weight:600;padding:6px 14px;border-radius:8px;font-size:18px;letter-spacing:.5px}
+.login-marca h1{font-size:34px;font-weight:600;line-height:1.25;margin:40px 0 14px}
+.login-marca p{color:#D4E0DF;font-size:16px;line-height:1.6;max-width:420px;margin:0}
+.login-iconos{display:flex;gap:22px;font-size:30px;color:var(--amarillo)}
+.login-form{flex:1;display:flex;align-items:center;justify-content:center;padding:40px}
+.login-caja{width:100%;max-width:360px}
+.login-caja h2{font-size:24px;color:var(--verde);margin:0 0 4px;font-weight:600}
+.login-caja .sub{color:#777;margin:0 0 28px}
+.campo-icono{position:relative;margin-bottom:14px}
+.campo-icono i{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:18px;color:#888}
+.campo-icono input{width:100%;height:44px;border:1px solid #BFBFBF;border-radius:var(--radio);padding:0 12px 0 40px;font-size:15px;background:#fff;color:var(--texto)}
+.campo-icono input:focus,.form-grid input:focus,.form-grid select:focus,.buscador input:focus{outline:none;border-color:var(--lima);box-shadow:0 0 0 3px rgba(69,162,0,.18)}
+.ver-clave{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:#888;font-size:18px;padding:4px}
+.msg-error{color:var(--rojo);font-size:13px;min-height:18px;margin:4px 0 12px}
+.btn-ingresar{width:100%;height:46px;border:none;border-radius:var(--radio);background:var(--lima);color:#fff;font-size:16px;font-weight:600}
+.btn-ingresar:hover{background:#3b8c00}
+.btn-ingresar:disabled{opacity:.7;cursor:wait}
+.login-pie{color:#999;font-size:12px;margin-top:28px;text-align:center}
+
+/* ---------- APP (opción A: clásico institucional) ---------- */
+#app{display:flex;flex-direction:column;min-height:100vh}
+.franja{height:5px;background:var(--amarillo)}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;border-bottom:1px solid #eee;background:#fff;position:sticky;top:0;z-index:20}
+.marca{display:flex;align-items:center;gap:10px}
+.marca .logo-uth{background:var(--verde);color:#fff;font-size:15px;padding:5px 10px}
+.marca span{font-weight:600;color:var(--verde);font-size:16px}
+.acciones-header{display:flex;align-items:center;gap:6px}
+.ico-btn{background:none;border:none;color:var(--verde);font-size:22px;width:40px;height:40px;border-radius:var(--radio);display:inline-flex;align-items:center;justify-content:center;position:relative}
+.ico-btn:hover{background:var(--verde-claro)}
+.usuario-btn{display:flex;align-items:center;gap:8px;background:none;border:1px solid var(--gris-borde);border-radius:20px;padding:4px 12px 4px 4px;color:var(--texto);margin-left:6px}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--verde);color:var(--amarillo);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px}
+.usuario-btn small{display:block;color:#777;font-size:11px;text-align:left}
+.usuario-btn b{display:block;font-weight:500;font-size:13px;text-align:left}
+.menu-usuario{position:absolute;right:20px;top:58px;background:#fff;border:1px solid #e5e5e5;border-radius:var(--radio);min-width:200px;box-shadow:0 8px 24px rgba(0,0,0,.12);overflow:hidden;z-index:40}
+.menu-usuario div{padding:10px 14px;border-bottom:1px solid #f0f0f0;font-size:13px;color:#555}
+.menu-usuario button{width:100%;text-align:left;background:none;border:none;padding:10px 14px;font-size:14px;color:var(--rojo);display:flex;gap:8px;align-items:center}
+.menu-usuario button:hover{background:var(--rojo-claro)}
+
+.cuerpo{flex:1;display:flex;min-height:0}
+aside{width:240px;background:var(--verde);color:#fff;padding:10px 0;flex-shrink:0;overflow-y:auto}
+.seg{display:flex;align-items:center;gap:10px;padding:11px 18px;border-left:4px solid transparent;cursor:pointer;user-select:none;font-size:14px}
+.seg:hover{background:rgba(255,255,255,.06)}
+.seg.activo{background:var(--verde2);border-left-color:var(--amarillo)}
+.seg i.ti:first-child{font-size:19px}
+.seg .flecha{margin-left:auto;font-size:14px;opacity:.8}
+.subops{background:rgba(0,0,0,.12)}
+.op{display:flex;align-items:center;gap:8px;padding:8px 18px 8px 50px;font-size:13px;color:#D4E0DF;cursor:pointer}
+.op:hover{color:#fff;background:rgba(255,255,255,.06)}
+.op.activo{color:var(--amarillo)}
+.sep-menu{height:1px;background:rgba(255,255,255,.12);margin:8px 0}
+
+main{flex:1;padding:22px 26px;min-width:0;background:#fff}
+.titulo-sec{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+.titulo-sec h2{margin:0;color:var(--verde);font-size:22px;font-weight:600}
+.migas{color:#888;font-size:12px;margin-top:4px}
+.herramientas{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.buscador{position:relative}
+.buscador i{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#888}
+.buscador input{height:38px;width:240px;border:1px solid #ccc;border-radius:var(--radio);padding:0 10px 0 32px;background:#fff;color:var(--texto)}
+.btn{height:38px;padding:0 16px;border-radius:var(--radio);border:1px solid var(--gris-borde);background:#fff;color:var(--texto);font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--gris-claro)}
+.btn-primario{background:var(--lima);border-color:var(--lima);color:#fff;font-weight:500}
+.btn-primario:hover{background:#3b8c00}
+.btn-verde{background:var(--verde);border-color:var(--verde);color:#fff}
+.btn-verde:hover{background:#154a19}
+.btn-peligro{background:var(--rojo);border-color:var(--rojo);color:#fff}
+.btn-peligro:hover{background:#8a2525}
+
+.tabla-wrap{border:1px solid #eee;border-radius:var(--radio);overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--verde);color:#fff;font-weight:500;text-align:left;padding:10px 12px;white-space:nowrap;position:sticky;top:0;cursor:pointer;user-select:none}
+th .ti{font-size:12px;margin-left:4px;opacity:.85}
+td{padding:9px 12px;border-bottom:1px solid #f0f0f0;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+tr:nth-child(even) td{background:#FAFAFA}
+tr:hover td{background:var(--verde-claro)}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+td.acc{text-align:right;width:84px;position:sticky;right:0;background:inherit}
+tr td.acc{background:#fff}
+tr:nth-child(even) td.acc{background:#FAFAFA}
+tr:hover td.acc{background:var(--verde-claro)}
+.acc button{background:none;border:none;font-size:18px;padding:4px 6px;border-radius:6px}
+.acc .editar{color:var(--verde)}
+.acc .borrar{color:var(--rojo)}
+.acc button:hover{background:rgba(0,0,0,.06)}
+.etiqueta{display:inline-block;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:500}
+.e-ok{background:var(--verde-claro);color:var(--verde)}
+.e-pend{background:var(--ambar-claro);color:var(--ambar)}
+.e-mal{background:var(--rojo-claro);color:var(--rojo)}
+.e-neutro{background:#EEE;color:#555}
+.calc{color:#777;font-style:italic}
+
+.paginacion{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:#666;font-size:13px;flex-wrap:wrap;gap:8px}
+.paginacion .pags{display:flex;gap:4px;align-items:center}
+.paginacion select{height:32px;border:1px solid #ccc;border-radius:6px;padding:0 6px;background:#fff}
+.vacio{padding:48px 20px;text-align:center;color:#777}
+.vacio i{font-size:40px;color:var(--lima);display:block;margin-bottom:8px}
+
+/* tablero */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:22px}
+.kpi{background:#fff;border:1px solid #eee;border-top:4px solid var(--verde);border-radius:var(--radio);padding:14px 16px;cursor:pointer;transition:transform .1s}
+.kpi:hover{transform:translateY(-2px);border-color:var(--lima)}
+.kpi .k-et{display:flex;align-items:center;gap:6px;color:#666;font-size:13px}
+.kpi .k-et i{color:var(--lima);font-size:18px}
+.kpi .k-val{font-size:26px;font-weight:600;color:var(--verde);margin-top:6px}
+.kpi.dinero{border-top-color:var(--dorado)}
+.kpi.alerta{border-top-color:var(--rojo)}
+.paneles{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.panel{border:1px solid #eee;border-radius:var(--radio);padding:16px}
+.panel h3{margin:0 0 12px;font-size:15px;color:var(--verde);font-weight:600;display:flex;align-items:center;gap:6px}
+
+footer{background:var(--verde);color:#fff;padding:10px 20px;display:flex;justify-content:space-between;font-size:12px;border-top:4px solid var(--amarillo);flex-wrap:wrap;gap:8px}
+.estado-api{display:flex;align-items:center;gap:6px}
+.punto{width:8px;height:8px;border-radius:50%;background:#bbb}
+.punto.ok{background:#8BE04A}.punto.mal{background:#FF7A7A}
+
+/* modal */
+.capa{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal{background:#fff;border-radius:12px;width:100%;max-width:640px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
+.modal.chico{max-width:420px}
+.modal-cab{background:var(--verde);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid var(--amarillo)}
+.modal-cab h3{margin:0;font-size:16px;font-weight:600;display:flex;gap:8px;align-items:center}
+.modal-cab button{background:none;border:none;color:#fff;font-size:22px}
+.modal-cuerpo{padding:18px 20px;overflow-y:auto}
+.modal-pie{padding:12px 20px;border-top:1px solid #eee;display:flex;justify-content:flex-end;gap:8px;background:#FAFAFA}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.form-grid .ancho{grid-column:1/-1}
+.form-grid label{display:block;font-size:12px;color:#555;margin-bottom:4px;font-weight:500}
+.form-grid label .req{color:var(--rojo)}
+.form-grid input,.form-grid select{width:100%;height:38px;border:1px solid #BFBFBF;border-radius:6px;padding:0 10px;background:#fff;color:var(--texto)}
+.form-grid input[disabled]{background:var(--gris-claro);color:#777}
+.form-grid .ayuda{font-size:11px;color:#888;margin-top:3px}
+.form-grid .err-campo{font-size:11px;color:var(--rojo);margin-top:3px;min-height:0}
+.form-grid .invalido{border-color:var(--rojo)}
+
+/* avisos */
+#avisos{position:fixed;right:20px;bottom:60px;display:flex;flex-direction:column;gap:8px;z-index:200}
+.aviso{background:#fff;border-left:5px solid var(--lima);box-shadow:0 6px 20px rgba(0,0,0,.15);padding:12px 16px;border-radius:6px;min-width:260px;max-width:380px;font-size:13px;display:flex;gap:8px;align-items:flex-start}
+.aviso.error{border-left-color:var(--rojo)}
+.aviso i{font-size:18px;color:var(--lima)}
+.aviso.error i{color:var(--rojo)}
+.cargando{display:flex;align-items:center;justify-content:center;gap:10px;padding:40px;color:#666}
+.giro{width:22px;height:22px;border:3px solid var(--verde-claro);border-top-color:var(--verde);border-radius:50%;animation:g .8s linear infinite}
+@keyframes g{to{transform:rotate(360deg)}}
+
+@media (max-width:860px){
+  #login{flex-direction:column}
+  .login-marca{width:100%;border-right:none;border-bottom:6px solid var(--amarillo);padding:28px}
+  .login-marca h1{font-size:24px;margin-top:20px}
+  .login-iconos{display:none}
+  aside{width:200px}
+  .form-grid{grid-template-columns:1fr}
+  .usuario-btn span.txt{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ======================= LOGIN ======================= -->
+<section id="login">
+  <div class="login-marca">
+    <div>
+      <span class="logo-uth">UTH</span>
+      <h1>Sistema gestor de datos</h1>
+      <p>Administre clientes, productos, proveedores, pedidos, facturas, gastos y compras desde un solo lugar.</p>
+    </div>
+    <div class="login-iconos"><i class="ti ti-users"></i><i class="ti ti-package"></i><i class="ti ti-shopping-cart"></i><i class="ti ti-file-invoice"></i><i class="ti ti-receipt"></i></div>
+  </div>
+  <div class="login-form">
+    <form class="login-caja" id="form-login" autocomplete="on" novalidate>
+      <h2>Iniciar sesión</h2>
+      <p class="sub">Ingrese sus credenciales para continuar</p>
+      <div class="campo-icono"><i class="ti ti-user"></i><input id="l-usuario" placeholder="Usuario" autocomplete="username"></div>
+      <div class="campo-icono"><i class="ti ti-lock"></i><input id="l-clave" type="password" placeholder="Contraseña" autocomplete="current-password">
+        <button type="button" class="ver-clave" id="ver-clave" aria-label="Mostrar contraseña"><i class="ti ti-eye"></i></button></div>
+      <div class="msg-error" id="l-error"></div>
+      <button class="btn-ingresar" id="btn-ingresar" type="submit">Ingresar</button>
+      <div class="login-pie">© <span class="anio"></span> UTH · Diplomado iA 2.0 · SGD</div>
+    </form>
+  </div>
+</section>
+
+<!-- ======================= APLICACIÓN ======================= -->
+<section id="app" class="oculto">
+  <div class="franja"></div>
+  <header>
+    <div class="marca"><span class="logo-uth">UTH</span><span>SGD · Sistema gestor de datos</span></div>
+    <div class="acciones-header">
+      <button class="ico-btn" id="h-inicio" title="Inicio" aria-label="Inicio"><i class="ti ti-home"></i></button>
+      <button class="ico-btn" id="h-actualizar" title="Actualizar datos" aria-label="Actualizar datos"><i class="ti ti-refresh"></i></button>
+      <button class="ico-btn" id="h-ayuda" title="Ayuda" aria-label="Ayuda"><i class="ti ti-help-circle"></i></button>
+      <button class="usuario-btn" id="h-usuario" aria-label="Menú de usuario">
+        <span class="avatar" id="u-ini">--</span>
+        <span class="txt"><b id="u-nombre"></b><small id="u-rol"></small></span>
+        <i class="ti ti-chevron-down"></i>
+      </button>
+    </div>
+    <div class="menu-usuario oculto" id="menu-usuario">
+      <div id="mu-info"></div>
+      <button id="btn-salir"><i class="ti ti-logout"></i> Cerrar sesión</button>
+    </div>
+  </header>
+
+  <div class="cuerpo">
+    <aside id="menu"></aside>
+    <main id="contenido"></main>
+  </div>
+
+  <footer>
+    <span>© <span class="anio"></span> Universidad Tecnológica de Honduras · Diplomado iA 2.0 · SGD v1.1</span>
+    <span class="estado-api"><span class="punto" id="api-punto"></span><span id="api-texto">Verificando API…</span></span>
+  </footer>
+</section>
+
+<div id="avisos"></div>
+
+<script>
+/* =========================================================================
+   CONFIGURACIÓN — URL de la Aplicación web de Apps Script
+   ========================================================================= */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxTScDRAk9foj5HYK3DdfN01DyXrMcERfdodw-qtGj3wy_kul4260PgSSq8RQOR2muyrQ/exec';
+
+/* Presentación de cada hoja en el menú */
+const HOJAS_UI = {
+  Clientes:           { titulo: 'Clientes',            icono: 'ti-users',          nombre: 'Nombre_RazonSocial' },
+  Productos:          { titulo: 'Productos',           icono: 'ti-package',        nombre: 'NombreProducto' },
+  Proveedores:        { titulo: 'Proveedores',         icono: 'ti-truck',          nombre: 'RazonSocial' },
+  Pedidos:            { titulo: 'Pedidos',             icono: 'ti-shopping-cart' },
+  Facturas:           { titulo: 'Facturas',            icono: 'ti-file-invoice' },
+  Gastos:             { titulo: 'Gastos',              icono: 'ti-receipt' },
+  ComprasProveedores: { titulo: 'Compras a proveedores', icono: 'ti-building-store' },
+  usuarios:           { titulo: 'Usuarios',            icono: 'ti-user-shield',    nombre: 'NombreUsuario' }
+};
+
+/* Permisos por rol (según lo definido en Apps Script) */
+const PERMISOS = {
+  Administrador: ['listar', 'obtener', 'agregar', 'modificar', 'eliminar'],
+  Asistente:     ['listar', 'obtener', 'agregar', 'modificar']
+};
+
+/* Columnas numéricas que NO son dinero */
+const NO_DINERO = ['Cantidad', 'StockActual'];
+
+/* Opciones fijas para algunos campos */
+const OPCIONES_FIJAS = {
+  Rol: ['Administrador', 'Asistente'],
+  Moneda: ['HNL', 'USD'],
+  Impuesto: ['Gravado', 'Exento']
+};
+
+/* =========================================================================
+   ESTADO
+   ========================================================================= */
+const S = {
+  usuario: null,
+  esquema: null,
+  vista: { tipo: 'inicio' },
+  abierto: null,
+  lista: { hoja: null, pagina: 1, tamano: 10, buscar: '', ordenarPor: '', orden: 'asc' },
+  cacheRef: {}
+};
+
+/* =========================================================================
+   API
+   ========================================================================= */
+async function api(accion, params = {}, metodo) {
+  const lectura = ['ping', 'hojas', 'esquema', 'listar', 'obtener'].includes(accion);
+  const usarGet = metodo ? metodo === 'GET' : lectura;
+  let resp;
+  try {
+    if (usarGet) {
+      const q = new URLSearchParams({ accion });
+      Object.entries(params).forEach(([k, v]) => {
+        if (v === undefined || v === null || v === '') return;
+        q.append(k, typeof v === 'object' ? JSON.stringify(v) : v);
+      });
+      resp = await fetch(API_URL + '?' + q.toString());
+    } else {
+      resp = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ accion }, params))
+      });
+    }
+  } catch (e) {
+    marcarApi(false);
+    throw new Error('No se pudo conectar con la API. Revise su conexión o la URL configurada.');
+  }
+  let data;
+  try { data = await resp.json(); }
+  catch (e) { marcarApi(false); throw new Error('La API respondió en un formato inesperado. Verifique que la implementación tenga acceso para "Cualquier usuario".'); }
+  marcarApi(true);
+  if (!data.ok) throw new Error(data.error || 'Error desconocido en la API.');
+  return data;
+}
+
+function marcarApi(ok) {
+  const p = document.getElementById('api-punto'), t = document.getElementById('api-texto');
+  p.className = 'punto ' + (ok ? 'ok' : 'mal');
+  t.textContent = ok ? 'API conectada' : 'Sin conexión con la API';
+}
+
+/* =========================================================================
+   SESIÓN
+   ========================================================================= */
+function guardarSesion(u) { try { sessionStorage.setItem('sgd_usuario', JSON.stringify(u)); } catch (e) {} }
+function leerSesion() { try { return JSON.parse(sessionStorage.getItem('sgd_usuario')); } catch (e) { return null; } }
+function borrarSesion() { try { sessionStorage.removeItem('sgd_usuario'); } catch (e) {} }
+const puede = op => (PERMISOS[S.usuario && S.usuario.Rol] || []).includes(op);
+
+document.getElementById('form-login').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const u = document.getElementById('l-usuario').value.trim();
+  const c = document.getElementById('l-clave').value;
+  const err = document.getElementById('l-error');
+  const btn = document.getElementById('btn-ingresar');
+  err.textContent = '';
+  if (!u || !c) { err.textContent = 'Ingrese usuario y contraseña.'; return; }
+  btn.disabled = true; btn.textContent = 'Verificando…';
+  try {
+    const r = await api('login', { usuario: u, contrasena: c }, 'POST');
+    S.usuario = r.datos;
+    guardarSesion(S.usuario);
+    await iniciarApp();
+  } catch (e) {
+    err.textContent = e.message;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Ingresar';
+  }
+});
+['l-usuario', 'l-clave'].forEach(id => document.getElementById(id).addEventListener('input', () => document.getElementById('l-error').textContent = ''));
+document.getElementById('ver-clave').addEventListener('click', () => {
+  const i = document.getElementById('l-clave'), b = document.querySelector('#ver-clave i');
+  i.type = i.type === 'password' ? 'text' : 'password';
+  b.className = 'ti ' + (i.type === 'password' ? 'ti-eye' : 'ti-eye-off');
+});
+
+function cerrarSesion() {
+  borrarSesion();
+  S.usuario = null; S.esquema = null; S.cacheRef = {};
+  document.getElementById('menu-usuario').classList.add('oculto');
+  document.getElementById('app').classList.add('oculto');
+  document.getElementById('login').classList.remove('oculto');
+  document.getElementById('l-clave').value = '';
+}
+
+/* =========================================================================
+   ARRANQUE
+   ========================================================================= */
+async function iniciarApp() {
+  document.getElementById('login').classList.add('oculto');
+  document.getElementById('app').classList.remove('oculto');
+  const u = S.usuario;
+  const ini = String(u.NombreUsuario || u.Usuario).split(/\s+/).map(p => p[0]).slice(0, 2).join('').toUpperCase();
+  document.getElementById('u-ini').textContent = ini;
+  document.getElementById('u-nombre').textContent = u.NombreUsuario || u.Usuario;
+  document.getElementById('u-rol').textContent = u.Rol;
+  document.getElementById('mu-info').innerHTML = `<b>${esc(u.NombreUsuario)}</b><br>${esc(u.Usuario)} · ${esc(u.Rol)}`;
+  pintarCarga();
+  try {
+    const r = await api('esquema');
+    S.esquema = r.datos;
+  } catch (e) {
+    document.getElementById('contenido').innerHTML = `<div class="vacio"><i class="ti ti-plug-connected-x" style="color:var(--rojo)"></i>${esc(e.message)}</div>`;
+    return;
+  }
+  pintarMenu();
+  irA({ tipo: 'inicio' });
+}
+
+document.querySelectorAll('.anio').forEach(e => e.textContent = new Date().getFullYear());
+document.getElementById('h-inicio').onclick = () => irA({ tipo: 'inicio' });
+document.getElementById('h-actualizar').onclick = () => { S.cacheRef = {}; irA(S.vista); aviso('Datos actualizados.'); };
+document.getElementById('h-ayuda').onclick = mostrarAyuda;
+document.getElementById('h-usuario').onclick = e => { e.stopPropagation(); document.getElementById('menu-usuario').classList.toggle('oculto'); };
+document.addEventListener('click', e => { if (!e.target.closest('#menu-usuario')) document.getElementById('menu-usuario').classList.add('oculto'); });
+document.getElementById('btn-salir').onclick = cerrarSesion;
+
+/* =========================================================================
+   MENÚ LATERAL
+   ========================================================================= */
+function pintarMenu() {
+  const m = document.getElementById('menu');
+  let h = `<div class="seg ${S.vista.tipo === 'inicio' ? 'activo' : ''}" data-inicio><i class="ti ti-layout-dashboard"></i>Tablero</div><div class="sep-menu"></div>`;
+  Object.keys(HOJAS_UI).forEach(k => {
+    if (!S.esquema[k]) return;
+    const ui = HOJAS_UI[k], activo = S.vista.hoja === k, abierto = S.abierto === k;
+    h += `<div class="seg ${activo ? 'activo' : ''}" data-seg="${k}"><i class="ti ${ui.icono}"></i>${ui.titulo}<i class="ti ti-chevron-${abierto ? 'down' : 'right'} flecha"></i></div>`;
+    if (abierto) {
+      h += `<div class="subops">
+        <div class="op ${activo && S.vista.tipo === 'lista' ? 'activo' : ''}" data-op="listar" data-h="${k}"><i class="ti ti-list"></i>Listar</div>
+        ${puede('agregar') ? `<div class="op" data-op="nuevo" data-h="${k}"><i class="ti ti-plus"></i>Nuevo</div>` : ''}
+        <div class="op" data-op="buscar" data-h="${k}"><i class="ti ti-search"></i>Buscar</div>
+      </div>`;
+    }
+  });
+  m.innerHTML = h;
+}
+
+document.getElementById('menu').addEventListener('click', e => {
+  if (e.target.closest('[data-inicio]')) { irA({ tipo: 'inicio' }); return; }
+  const seg = e.target.closest('[data-seg]');
+  if (seg) {
+    const k = seg.dataset.seg;
+    S.abierto = S.abierto === k ? null : k;
+    if (S.abierto) irA({ tipo: 'lista', hoja: k }); else pintarMenu();
+    return;
+  }
+  const op = e.target.closest('[data-op]');
+  if (op) {
+    const k = op.dataset.h;
+    if (op.dataset.op === 'listar') irA({ tipo: 'lista', hoja: k });
+    if (op.dataset.op === 'nuevo') { if (S.vista.hoja !== k) irA({ tipo: 'lista', hoja: k }); abrirFormulario(k, null); }
+    if (op.dataset.op === 'buscar') {
+      const enfocar = () => { const b = document.getElementById('buscar'); if (b) b.focus(); };
+      if (S.vista.hoja !== k) irA({ tipo: 'lista', hoja: k }).then(enfocar); else enfocar();
+    }
+  }
+});
+
+async function irA(v) {
+  S.vista = v;
+  if (v.tipo === 'lista') {
+    S.abierto = v.hoja;
+    if (S.lista.hoja !== v.hoja) S.lista = { hoja: v.hoja, pagina: 1, tamano: S.lista.tamano || 10, buscar: '', ordenarPor: '', orden: 'asc' };
+  }
+  pintarMenu();
+  if (v.tipo === 'inicio') return pintarTablero();
+  return pintarLista();
+}
+
+/* =========================================================================
+   TABLERO
+   ========================================================================= */
+async function pintarTablero() {
+  const c = document.getElementById('contenido');
+  c.innerHTML = `<div class="titulo-sec"><div><h2>Tablero</h2><div class="migas">Bienvenido, ${esc(S.usuario.NombreUsuario)} · Resumen general de la base de datos</div></div></div><div id="tab-cuerpo">${htmlCarga()}</div>`;
+  try {
+    const hojas = Object.keys(HOJAS_UI).filter(k => S.esquema[k] && k !== 'usuarios');
+    const [conteos, fac, gas] = await Promise.all([
+      Promise.all(hojas.map(k => api('listar', { hoja: k, tamano: 1 }).then(r => [k, r.total]))),
+      api('listar', { hoja: 'Facturas' }),
+      api('listar', { hoja: 'Gastos' })
+    ]);
+    if (S.vista.tipo !== 'inicio') return;
+    const saldoDe = f => { const n = Number(f.SaldoPendiente); return isNaN(n) || f.SaldoPendiente === '' ? (Number(f.TotalFactura) || 0) - (Number(f.MontoPagado) || 0) : n; };
+    fac.datos.forEach(f => f.SaldoPendiente = saldoDe(f));
+    const saldo = fac.datos.reduce((s, f) => s + f.SaldoPendiente, 0);
+    const facturado = fac.datos.reduce((s, f) => s + (Number(f.TotalFactura) || 0), 0);
+    const gastos = gas.datos.reduce((s, g) => s + (Number(g.Total) || 0), 0);
+    const pendientes = fac.datos.filter(f => Number(f.SaldoPendiente) > 0);
+    let h = `<div class="kpis">${conteos.map(([k, t]) => `<div class="kpi" data-ir="${k}"><div class="k-et"><i class="ti ${HOJAS_UI[k].icono}"></i>${HOJAS_UI[k].titulo}</div><div class="k-val">${t}</div></div>`).join('')}</div>
+      <div class="kpis">
+        <div class="kpi dinero" data-ir="Facturas"><div class="k-et"><i class="ti ti-cash"></i>Total facturado</div><div class="k-val">${dinero(facturado)}</div></div>
+        <div class="kpi alerta" data-ir="Facturas"><div class="k-et"><i class="ti ti-alert-circle"></i>Saldo por cobrar</div><div class="k-val">${dinero(saldo)}</div></div>
+        <div class="kpi dinero" data-ir="Gastos"><div class="k-et"><i class="ti ti-receipt"></i>Total de gastos</div><div class="k-val">${dinero(gastos)}</div></div>
+      </div>
+      <div class="paneles"><div class="panel"><h3><i class="ti ti-file-alert"></i>Facturas con saldo pendiente</h3>
+      ${pendientes.length ? `<div class="tabla-wrap"><table><tr><th>Factura</th><th>Cliente</th><th>Vence</th><th>Saldo</th><th>Estado</th></tr>
+        ${pendientes.map(f => `<tr><td>${esc(f.FacturaID)}</td><td>${esc(f.ClienteID)}</td><td>${esc(f.FechaVencimiento)}</td><td class="num">${dinero(f.SaldoPendiente)}</td><td>${etiqueta(f.Estado)}</td></tr>`).join('')}</table></div>`
+        : '<div class="vacio"><i class="ti ti-circle-check"></i>Todas las facturas están pagadas.</div>'}</div></div>`;
+    document.getElementById('tab-cuerpo').innerHTML = h;
+    document.querySelectorAll('[data-ir]').forEach(k => k.onclick = () => irA({ tipo: 'lista', hoja: k.dataset.ir }));
+  } catch (e) {
+    document.getElementById('tab-cuerpo').innerHTML = `<div class="vacio"><i class="ti ti-alert-triangle" style="color:var(--rojo)"></i>${esc(e.message)}</div>`;
+  }
+}
+
+/* =========================================================================
+   LISTADO
+   ========================================================================= */
+let temporizadorBusqueda;
+async function pintarLista() {
+  const hoja = S.lista.hoja, esq = S.esquema[hoja], ui = HOJAS_UI[hoja];
+  const c = document.getElementById('contenido');
+  c.innerHTML = `<div class="titulo-sec">
+      <div><h2>${ui.titulo}</h2><div class="migas">Inicio / ${ui.titulo} / Listado</div></div>
+      <div class="herramientas">
+        <div class="buscador"><i class="ti ti-search"></i><input id="buscar" placeholder="Buscar en ${ui.titulo.toLowerCase()}…" value="${esc(S.lista.buscar)}"></div>
+        ${puede('agregar') ? `<button class="btn btn-primario" id="btn-nuevo"><i class="ti ti-plus"></i>Nuevo</button>` : ''}
+      </div></div>
+    <div id="lista-cuerpo">${htmlCarga()}</div>`;
+  const b = document.getElementById('buscar');
+  b.addEventListener('input', () => {
+    clearTimeout(temporizadorBusqueda);
+    temporizadorBusqueda = setTimeout(() => { S.lista.buscar = b.value.trim(); S.lista.pagina = 1; cargarTabla(); }, 400);
+  });
+  const bn = document.getElementById('btn-nuevo');
+  if (bn) bn.onclick = () => abrirFormulario(hoja, null);
+  await cargarTabla();
+}
+
+async function cargarTabla() {
+  const L = S.lista, hoja = L.hoja, esq = S.esquema[hoja];
+  const cont = document.getElementById('lista-cuerpo');
+  if (!cont) return;
+  cont.innerHTML = htmlCarga();
+  try {
+    const r = await api('listar', { hoja, buscar: L.buscar, pagina: L.pagina, tamano: L.tamano, ordenarPor: L.ordenarPor, orden: L.orden });
+    if (S.lista.hoja !== hoja || !document.getElementById('lista-cuerpo')) return;
+    S.filas = r.datos;
+    const cols = esq.columnas;
+    if (!r.total) {
+      cont.innerHTML = `<div class="vacio"><i class="ti ti-database-off"></i>${L.buscar ? 'No hay resultados para “' + esc(L.buscar) + '”.' : 'Aún no hay registros en esta hoja.'}</div>`;
+      return;
+    }
+    const paginas = Math.max(1, Math.ceil(r.total / L.tamano));
+    let h = `<div class="tabla-wrap"><table><thead><tr>${cols.map(c => `<th data-ord="${c}">${etiquetaCol(c)}${L.ordenarPor === c ? `<i class="ti ti-arrow-${L.orden === 'asc' ? 'up' : 'down'}"></i>` : ''}</th>`).join('')}<th style="position:sticky;right:0">Acciones</th></tr></thead><tbody>`;
+    r.datos.forEach((f, i) => {
+      h += `<tr>${cols.map(c => celda(hoja, c, f[c])).join('')}<td class="acc">
+        ${puede('modificar') ? `<button class="editar" data-i="${i}" title="Modificar" aria-label="Modificar"><i class="ti ti-edit"></i></button>` : ''}
+        ${puede('eliminar') ? `<button class="borrar" data-i="${i}" title="Eliminar" aria-label="Eliminar"><i class="ti ti-trash"></i></button>` : ''}
+      </td></tr>`;
+    });
+    h += `</tbody></table></div>
+      <div class="paginacion"><span>Mostrando ${(L.pagina - 1) * L.tamano + 1}–${Math.min(L.pagina * L.tamano, r.total)} de ${r.total} registros</span>
+      <span class="pags">Filas: <select id="tamano">${[10, 25, 50, 100].map(n => `<option ${n == L.tamano ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <button class="btn" id="ant" ${L.pagina <= 1 ? 'disabled' : ''} style="height:32px"><i class="ti ti-chevron-left"></i></button>
+      Página ${L.pagina} de ${paginas}
+      <button class="btn" id="sig" ${L.pagina >= paginas ? 'disabled' : ''} style="height:32px"><i class="ti ti-chevron-right"></i></button></span></div>`;
+    cont.innerHTML = h;
+    cont.querySelectorAll('[data-ord]').forEach(th => th.onclick = () => {
+      const c = th.dataset.ord;
+      if (L.ordenarPor === c) L.orden = L.orden === 'asc' ? 'desc' : 'asc'; else { L.ordenarPor = c; L.orden = 'asc'; }
+      cargarTabla();
+    });
+    cont.querySelectorAll('.editar').forEach(b => b.onclick = () => abrirFormulario(hoja, S.filas[b.dataset.i]));
+    cont.querySelectorAll('.borrar').forEach(b => b.onclick = () => confirmarEliminar(hoja, S.filas[b.dataset.i]));
+    document.getElementById('tamano').onchange = e => { L.tamano = Number(e.target.value); L.pagina = 1; cargarTabla(); };
+    document.getElementById('ant').onclick = () => { L.pagina--; cargarTabla(); };
+    document.getElementById('sig').onclick = () => { L.pagina++; cargarTabla(); };
+  } catch (e) {
+    cont.innerHTML = `<div class="vacio"><i class="ti ti-alert-triangle" style="color:var(--rojo)"></i>${esc(e.message)}</div>`;
+  }
+}
+
+function celda(hoja, col, v) {
+  const esq = S.esquema[hoja];
+  if (v === '' || v === null || v === undefined) return '<td></td>';
+  if (col === 'Estado') return `<td>${etiqueta(v)}</td>`;
+  if (esq.porcentajes.includes(col)) return `<td class="num">${(Number(v) * 100).toFixed(1)}%</td>`;
+  if (esq.numeros.includes(col) || esq.calculadas.includes(col)) {
+    const n = Number(v);
+    if (isNaN(n)) return `<td class="num calc" title="Valor calculado en la hoja">${esc(v)}</td>`;
+    return `<td class="num">${NO_DINERO.includes(col) ? n.toLocaleString('es-HN') : dinero(n)}</td>`;
+  }
+  return `<td title="${esc(v)}">${esc(v)}</td>`;
+}
+
+/* =========================================================================
+   FORMULARIO (VENTANA MODAL) — NUEVO / MODIFICAR
+   ========================================================================= */
+async function abrirFormulario(hoja, registro) {
+  const esq = S.esquema[hoja], ui = HOJAS_UI[hoja], esNuevo = !registro;
+  if (!puede(esNuevo ? 'agregar' : 'modificar')) return aviso('Su rol no permite esta operación.', true);
+
+  const capa = crearCapa(`<div class="modal">
+    <div class="modal-cab"><h3><i class="ti ${esNuevo ? 'ti-plus' : 'ti-edit'}"></i>${esNuevo ? 'Nuevo registro' : 'Modificar registro'} · ${ui.titulo}</h3><button data-cerrar aria-label="Cerrar"><i class="ti ti-x"></i></button></div>
+    <div class="modal-cuerpo" id="f-cuerpo">${htmlCarga('Preparando formulario…')}</div>
+    <div class="modal-pie"><button class="btn" data-cerrar>Cancelar</button><button class="btn btn-verde" id="f-guardar"><i class="ti ti-device-floppy"></i>Guardar</button></div>
+  </div>`);
+
+  // Opciones para llaves foráneas
+  const refs = esq.referencias || {};
+  const opcionesRef = {};
+  try {
+    await Promise.all(Object.entries(refs).map(async ([col, destino]) => {
+      opcionesRef[col] = await opcionesDe(destino, col);
+    }));
+  } catch (e) {
+    document.getElementById('f-cuerpo').innerHTML = `<div class="vacio">${esc(e.message)}</div>`;
+    return;
+  }
+  // Sugerencias a partir de valores ya usados (para textos)
+  const sugerencias = await valoresUsados(hoja);
+
+  const principal = esq.claves[0];
+  let h = '<div class="form-grid">';
+  esq.columnas.forEach(col => {
+    const valor = registro ? registro[col] : '';
+    const req = esq.requeridos.includes(col);
+    const esClave = esq.claves.includes(col);
+    const etiq = `<label for="f-${col}">${etiquetaCol(col)}${req ? ' <span class="req">*</span>' : ''}</label>`;
+    let campo, ayuda = '';
+
+    if (esq.calculadas.includes(col)) {
+      if (esNuevo) return;
+      const n = Number(valor);
+      campo = `<input id="f-${col}" disabled value="${isNaN(n) ? esc(valor) : dinero(n)}">`;
+      ayuda = 'Se calcula automáticamente en la hoja.';
+    } else if (esClave && !esNuevo) {
+      campo = `<input id="f-${col}" disabled value="${esc(valor)}">`;
+      ayuda = 'La clave no se puede modificar.';
+    } else if (refs[col]) {
+      campo = `<select id="f-${col}" data-col="${col}"><option value="">— Seleccione —</option>${opcionesRef[col].map(o => `<option value="${esc(o.v)}" ${String(o.v) === String(valor) ? 'selected' : ''}>${esc(o.t)}</option>`).join('')}</select>`;
+    } else if (col === principal && esNuevo) {
+      campo = `<input id="f-${col}" data-col="${col}" placeholder="Automático">`;
+      ayuda = esq.claves.length > 1 ? 'Déjelo vacío para crear uno nuevo, o escriba uno existente para agregar otra línea.' : 'Se genera automáticamente si lo deja vacío.';
+    } else if (OPCIONES_FIJAS[col]) {
+      campo = `<select id="f-${col}" data-col="${col}"><option value="">— Seleccione —</option>${OPCIONES_FIJAS[col].map(o => `<option ${o === valor ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+    } else if (esq.fechas.includes(col)) {
+      campo = `<input id="f-${col}" data-col="${col}" type="date" value="${esc(valor)}">`;
+    } else if (esq.porcentajes.includes(col)) {
+      const pv = valor === '' || valor === undefined ? '' : Math.round(Number(valor) * 1000) / 10;
+      campo = `<input id="f-${col}" data-col="${col}" type="number" step="0.1" min="0" max="100" value="${pv}">`;
+      ayuda = 'En porcentaje, por ejemplo 15.';
+    } else if (esq.numeros.includes(col)) {
+      campo = `<input id="f-${col}" data-col="${col}" type="number" step="any" value="${esc(valor)}">`;
+    } else if (col === 'Contrasena') {
+      campo = `<input id="f-${col}" data-col="${col}" type="password" autocomplete="new-password" placeholder="${esNuevo ? '' : 'Dejar vacío para no cambiar'}">`;
+    } else if (col === 'Email') {
+      campo = `<input id="f-${col}" data-col="${col}" type="email" value="${esc(valor)}" placeholder="nombre@empresa.com">`;
+    } else {
+      const lista = sugerencias[col] && sugerencias[col].length ? `list="dl-${col}"` : '';
+      campo = `<input id="f-${col}" data-col="${col}" value="${esc(valor)}" ${lista}>` +
+        (lista ? `<datalist id="dl-${col}">${sugerencias[col].map(s => `<option value="${esc(s)}">`).join('')}</datalist>` : '');
+    }
+    const ancho = /Nombre|RazonSocial|Descripcion|Direccion|NombreProducto/.test(col) ? 'ancho' : '';
+    h += `<div class="${ancho}">${etiq}${campo}${ayuda ? `<div class="ayuda">${ayuda}</div>` : ''}<div class="err-campo" id="e-${col}"></div></div>`;
+  });
+  h += '</div>';
+  document.getElementById('f-cuerpo').innerHTML = h;
+  // Contraseña obligatoria solo al crear
+  capa.querySelectorAll('[data-col]').forEach(el => el.addEventListener('input', () => {
+    el.classList.remove('invalido'); const e = document.getElementById('e-' + el.dataset.col); if (e) e.textContent = '';
+  }));
+
+  document.getElementById('f-guardar').onclick = async () => {
+    const datos = {};
+    let valido = true;
+    capa.querySelectorAll('[data-col]').forEach(el => {
+      const col = el.dataset.col;
+      let v = el.value.trim();
+      const req = esq.requeridos.includes(col) && !(col === 'Contrasena' && !esNuevo);
+      if (req && !v) {
+        valido = false; el.classList.add('invalido');
+        document.getElementById('e-' + col).textContent = 'Este campo es obligatorio.';
+        return;
+      }
+      if (el.type === 'email' && v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) {
+        valido = false; el.classList.add('invalido');
+        document.getElementById('e-' + col).textContent = 'Correo no válido.';
+        return;
+      }
+      if (col === 'Contrasena' && !esNuevo && !v) return;
+      if (esNuevo && !v) return;
+      if (esq.porcentajes.includes(col) && v !== '') v = Number(v) / 100;
+      else if (esq.numeros.includes(col) && v !== '') v = Number(v);
+      if (!esNuevo && String(v) === String(registro[col] === undefined ? '' : registro[col])) return;
+      datos[col] = v;
+    });
+    if (!valido) return aviso('Revise los campos marcados.', true);
+    if (!esNuevo && !Object.keys(datos).length) { cerrarCapa(capa); return aviso('No hubo cambios que guardar.'); }
+
+    const btn = document.getElementById('f-guardar');
+    btn.disabled = true; btn.innerHTML = '<span class="giro" style="width:16px;height:16px;border-width:2px"></span>Guardando…';
+    try {
+      const r = esNuevo
+        ? await api('agregar', { hoja, datos })
+        : await api('modificar', { hoja, id: idDe(hoja, registro), datos });
+      cerrarCapa(capa);
+      delete S.cacheRef[hoja];
+      aviso(r.mensaje || 'Cambios guardados.');
+      if (S.vista.hoja === hoja) cargarTabla();
+    } catch (e) {
+      aviso(e.message, true);
+      btn.disabled = false; btn.innerHTML = '<i class="ti ti-device-floppy"></i>Guardar';
+    }
+  };
+}
+
+/* =========================================================================
+   ELIMINAR
+   ========================================================================= */
+function confirmarEliminar(hoja, registro) {
+  if (!puede('eliminar')) return aviso('Su rol no permite eliminar registros.', true);
+  const esq = S.esquema[hoja];
+  const desc = esq.claves.map(c => registro[c]).join(' · ');
+  const nombre = HOJAS_UI[hoja].nombre ? registro[HOJAS_UI[hoja].nombre] : '';
+  const capa = crearCapa(`<div class="modal chico">
+    <div class="modal-cab" style="background:var(--rojo)"><h3><i class="ti ti-alert-triangle"></i>Eliminar registro</h3><button data-cerrar aria-label="Cerrar"><i class="ti ti-x"></i></button></div>
+    <div class="modal-cuerpo"><p style="margin:0 0 8px">Se eliminará de <b>${HOJAS_UI[hoja].titulo}</b> el registro:</p>
+      <p style="margin:0 0 12px;font-weight:600;color:var(--verde)">${esc(desc)}${nombre ? ' — ' + esc(nombre) : ''}</p>
+      <p style="margin:0;color:#777;font-size:13px">Esta acción borra la fila del Google Sheet y no se puede deshacer.</p></div>
+    <div class="modal-pie"><button class="btn" data-cerrar>Cancelar</button><button class="btn btn-peligro" id="d-ok"><i class="ti ti-trash"></i>Eliminar</button></div>
+  </div>`);
+  document.getElementById('d-ok').onclick = async () => {
+    const b = document.getElementById('d-ok');
+    b.disabled = true; b.textContent = 'Eliminando…';
+    try {
+      const r = await api('eliminar', { hoja, id: idDe(hoja, registro) });
+      cerrarCapa(capa);
+      delete S.cacheRef[hoja];
+      aviso(r.mensaje || 'Registro eliminado.');
+      cargarTabla();
+    } catch (e) {
+      cerrarCapa(capa);
+      aviso(e.message, true);
+    }
+  };
+}
+
+/* =========================================================================
+   AYUDA
+   ========================================================================= */
+function mostrarAyuda() {
+  crearCapa(`<div class="modal">
+    <div class="modal-cab"><h3><i class="ti ti-help-circle"></i>Ayuda del SGD</h3><button data-cerrar aria-label="Cerrar"><i class="ti ti-x"></i></button></div>
+    <div class="modal-cuerpo" style="line-height:1.6">
+      <p><b>Menú lateral:</b> abra una hoja para ver sus operaciones: Listar, Nuevo y Buscar.</p>
+      <p><b>Listado:</b> haga clic en el título de una columna para ordenar. Use el buscador para filtrar por cualquier dato.</p>
+      <p><b>Modificar y eliminar:</b> use el lápiz o la papelera de cada fila. No se puede eliminar un registro que otra hoja esté usando (por ejemplo, un cliente con pedidos).</p>
+      <p><b>Campos calculados:</b> subtotales, impuestos, totales y saldos se calculan solos en la hoja.</p>
+      <p><b>Pedidos y compras:</b> cada fila es una línea de producto. Para agregar otro producto a un pedido existente, escriba su número de pedido.</p>
+      <p style="margin:0"><b>Su rol:</b> ${esc(S.usuario.Rol)} · Permisos: ${(PERMISOS[S.usuario.Rol] || []).join(', ')}.</p>
+    </div>
+    <div class="modal-pie"><button class="btn btn-verde" data-cerrar>Entendido</button></div></div>`);
+}
+
+/* =========================================================================
+   UTILIDADES
+   ========================================================================= */
+function crearCapa(html) {
+  const capa = document.createElement('div');
+  capa.className = 'capa';
+  capa.innerHTML = html;
+  capa.addEventListener('click', e => { if (e.target === capa || e.target.closest('[data-cerrar]')) cerrarCapa(capa); });
+  document.body.appendChild(capa);
+  const esc = e => { if (e.key === 'Escape') cerrarCapa(capa); };
+  capa._esc = esc; document.addEventListener('keydown', esc);
+  return capa;
+}
+function cerrarCapa(capa) { document.removeEventListener('keydown', capa._esc); capa.remove(); }
+
+async function opcionesDe(hoja, col) {
+  if (!S.cacheRef[hoja]) S.cacheRef[hoja] = (await api('listar', { hoja })).datos;
+  const ui = HOJAS_UI[hoja] || {};
+  const vistos = new Set();
+  return S.cacheRef[hoja].filter(r => { const v = r[col]; if (vistos.has(v)) return false; vistos.add(v); return true; })
+    .map(r => ({ v: r[col], t: r[col] + (ui.nombre && r[ui.nombre] ? ' — ' + r[ui.nombre] : (hoja === 'Pedidos' ? ' — ' + r.ClienteID : '')) }));
+}
+
+async function valoresUsados(hoja) {
+  try {
+    if (!S.cacheRef[hoja]) S.cacheRef[hoja] = (await api('listar', { hoja })).datos;
+  } catch (e) { return {}; }
+  const esq = S.esquema[hoja], res = {};
+  const excluir = new Set([...esq.claves, ...esq.fechas, ...esq.numeros, 'Email', 'Telefono', 'TelefonoAlterno', 'Contrasena']);
+  esq.columnas.forEach(c => {
+    if (excluir.has(c)) return;
+    const vals = [...new Set(S.cacheRef[hoja].map(r => r[c]).filter(v => v !== '' && v !== null && v !== undefined))];
+    if (vals.length && vals.length <= 15) res[c] = vals;
+  });
+  return res;
+}
+
+function idDe(hoja, r) {
+  const cl = S.esquema[hoja].claves;
+  if (cl.length === 1) return r[cl[0]];
+  const o = {}; cl.forEach(c => o[c] = r[c]); return o;
+}
+
+function etiquetaCol(c) {
+  return c.replace(/_/g, ' ').replace(/([a-záéíóú])([A-Z])/g, '$1 $2').replace(/ID$/, 'ID').replace(/Contrasena/, 'Contraseña')
+    .replace(/Razon Social/, 'Razón social').replace(/Telefono/, 'Teléfono').replace(/Direccion/, 'Dirección').replace(/Descripcion/, 'Descripción')
+    .replace(/Categoria/, 'Categoría').replace(/Ubicacion/, 'Ubicación').replace(/Limite/, 'Límite').replace(/Metodo/, 'Método')
+    .replace(/Emision/, 'Emisión').replace(/Recepcion/, 'Recepción').replace(/Codigo/, 'Código').replace(/Numero/, 'Número');
+}
+function etiqueta(v) {
+  const s = String(v);
+  const cls = /^(Activo|Pagad[oa]|Entregado|Recibida|Facturado)$/.test(s) ? 'e-ok'
+    : /^(Parcial|Pendiente|En proceso)$/.test(s) ? 'e-pend'
+    : /^(Vencida|Anulad[oa]|Cancelad[oa])$/.test(s) ? 'e-mal' : 'e-neutro';
+  return `<span class="etiqueta ${cls}">${esc(s)}</span>`;
+}
+function dinero(n) { return 'L ' + Number(n || 0).toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function htmlCarga(t) { return `<div class="cargando"><span class="giro"></span>${t || 'Cargando datos…'}</div>`; }
+function pintarCarga() { document.getElementById('contenido').innerHTML = htmlCarga('Conectando con la base de datos…'); }
+function aviso(texto, error) {
+  const a = document.createElement('div');
+  a.className = 'aviso' + (error ? ' error' : '');
+  a.innerHTML = `<i class="ti ${error ? 'ti-alert-circle' : 'ti-circle-check'}"></i><span>${esc(texto)}</span>`;
+  document.getElementById('avisos').appendChild(a);
+  setTimeout(() => a.remove(), error ? 6000 : 3500);
+}
+
+/* =========================================================================
+   INICIO: si hay sesión abierta en esta pestaña, entra directo
+   ========================================================================= */
+(function () {
+  const u = leerSesion();
+  if (u) { S.usuario = u; iniciarApp(); }
+  api('ping').catch(() => {});
+})();
+</script>
+</body>
+</html>
